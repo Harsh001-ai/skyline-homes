@@ -12,13 +12,16 @@ function copyDir(srcRel, destRel) {
   if (!fs.existsSync(src)) {
     throw new Error(`Missing vendor source: ${srcRel}`);
   }
+  fs.rmSync(dest, { recursive: true, force: true });
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.cpSync(src, dest, { recursive: true, force: true });
+  fs.cpSync(src, dest, {
+    recursive: true,
+    force: true,
+    filter: (p) => !p.endsWith('.ts') && !p.endsWith('.map'),
+  });
   console.log(`Copied ${srcRel} -> ${destRel}`);
 }
 
 copyDir('node_modules/three/build', 'public/vendor/three/build');
 copyDir('node_modules/three/examples/jsm', 'public/vendor/three/examples/jsm');
-copyDir('node_modules/bootstrap/dist', 'public/vendor/bootstrap');
-copyDir('node_modules/gsap', 'public/vendor/gsap');
 console.log('Vendor assets ready in public/vendor/');
