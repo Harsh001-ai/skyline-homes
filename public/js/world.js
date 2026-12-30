@@ -62,6 +62,7 @@ import {
   createBedsideProps,
 } from './interior-props.js';
 import { loadInteriorGLBs } from './interior-loader.js';
+import { loadScanPBR, applyScanToMaterial } from './pbr-scans.js';
 
 export const PODIUM_HEIGHT = 11.4;
 export const FLOOR_STEP = 5.2;
@@ -704,15 +705,24 @@ export function buildWorld(scene) {
   };
 
   const marblePBR = createMarblePBR(5, 5);
-  const marbleMat = new THREE.MeshStandardMaterial({ map: marblePBR.map, normalMap: marblePBR.normalMap, aoMap: marblePBR.aoMap, roughnessMap: marblePBR.roughnessMap, bumpMap: marblePBR.bumpMap, bumpScale: 0.006, roughness: 0.15, metalness: 0.08, envMapIntensity: 1.05 });
+  const marbleMat = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.26, metalness: 0.0, envMapIntensity: 0.72 }),
+    'marble_01', 4, 4, { color: '#ece6dc', normalScale: 0.24 }
+  );
   const travPBR = createTravertinePBR(3, 2);
-  const travertineMat = new THREE.MeshStandardMaterial({ map: travPBR.map, normalMap: travPBR.normalMap, aoMap: travPBR.aoMap, bumpMap: travPBR.bumpMap, bumpScale: 0.025, roughness: 0.66, metalness: 0.02, envMapIntensity: 0.48 });
+  const travertineMat = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.0, envMapIntensity: 0.42 }),
+    'concrete_wall_008', 3, 2, { color: '#ded4c4', normalScale: 0.34 }
+  );
   const flutedPBR = createFlutedWoodPBR(3, 1);
   const flutedMat = new THREE.MeshStandardMaterial({ map: flutedPBR.map, normalMap: flutedPBR.normalMap, aoMap: flutedPBR.aoMap, bumpMap: flutedPBR.bumpMap, bumpScale: 0.055, roughness: 0.48, metalness: 0.06, envMapIntensity: 0.52 });
   const oakPBR = createWoodFloorPBR(5, 5);
   const oakMat = new THREE.MeshStandardMaterial({ map: oakPBR.map, normalMap: oakPBR.normalMap, aoMap: oakPBR.aoMap, bumpMap: oakPBR.bumpMap, bumpScale: 0.02, roughness: 0.3, metalness: 0.04, envMapIntensity: 0.65 });
   const deckPBR = createDeckPBR(2, 6);
-  const deckMat = new THREE.MeshStandardMaterial({ map: deckPBR.map, normalMap: deckPBR.normalMap, aoMap: deckPBR.aoMap, bumpMap: deckPBR.bumpMap, bumpScale: 0.032, roughness: 0.74, metalness: 0.0, envMapIntensity: 0.3 });
+  const deckMat = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.0, envMapIntensity: 0.34 }),
+    'dark_wooden_planks', 2, 6, { color: '#c4a484', normalScale: 0.42 }
+  );
   const plazaPBR = createPlazaPBR(14, 14);
   const plazaMat = new THREE.MeshStandardMaterial({ map: plazaPBR.map, normalMap: plazaPBR.normalMap, aoMap: plazaPBR.aoMap, bumpMap: plazaPBR.bumpMap, bumpScale: 0.025, roughness: 0.72 });
   const grassPBR = createGrassPBR(12, 12);
@@ -838,13 +848,15 @@ export function buildWorld(scene) {
 
   // Expanded textured Worli Coastal Landmass (1900x2400m) + Distant Bandra Peninsula (NO flat grey slabs!)
   const concretePBR = createConcreteCladdingPBR(4, 2);
-  const concreteMat = new THREE.MeshStandardMaterial({ map: concretePBR.map, normalMap: concretePBR.normalMap, aoMap: concretePBR.aoMap, bumpMap: concretePBR.bumpMap, bumpScale: 0.035, roughness: 0.72, metalness: 0.05 });
-  // Properly human-scaled warm-slate urban pavers (visible crisp stone texture both day and night!)
-  const cityGroundPBR = createInterlockingPaverPBR(420, 520);
-  const cityGroundMat = new THREE.MeshStandardMaterial({
-    map: cityGroundPBR.map, normalMap: cityGroundPBR.normalMap, roughnessMap: cityGroundPBR.roughnessMap,
-    color: '#7c7a74', roughness: 0.76, metalness: 0.04, envMapIntensity: 0.55,
-  });
+  const concreteMat = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.82, metalness: 0.02, envMapIntensity: 0.38 }),
+    'concrete_wall_008', 4, 2, { color: '#b4afa8', normalScale: 0.4 }
+  );
+  // Real photographed CC0 cobblestone pavers at human scale (zero fake tiled pattern!)
+  const cityGroundMat = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0.02, envMapIntensity: 0.48 }),
+    'cobblestone_floor_08', 220, 270, { color: '#848078', normalScale: 0.45 }
+  );
   const soilPBR = createSoilMulchPBR(3, 3);
   const soilMat = new THREE.MeshStandardMaterial({ map: soilPBR.map, normalMap: soilPBR.normalMap, roughnessMap: soilPBR.roughnessMap, roughness: 0.94 });
   const tactileMat = new THREE.MeshStandardMaterial({ map: createTactilePavingTexture(4, 1), roughness: 0.65 });
@@ -871,17 +883,19 @@ export function buildWorld(scene) {
   railBar.position.set(-32.2, 2.68, -35); scene.add(railBar);
 
   // Realistic damp asphalt road & plaza (NO mirror effect — subtle diffused PBR sheen + soft roughness variation!)
-  const wetRough = createWetRoughnessTexture(2, 16);
+  // Real photographed asphalt_02 micro-normals & roughness ARM layered under painted Mumbai lane markings!
+  const asphaltScan = loadScanPBR('asphalt_02', 3, 60);
   const roadTex = createAsphaltRoadTexture(1, 28, 4);
 
   const roadMat = new THREE.MeshStandardMaterial({
-    map: roadTex.map, normalMap: roadTex.normalMap, bumpMap: roadTex.bumpMap, roughnessMap: wetRough,
-    bumpScale: 0.035, roughness: 0.74, metalness: 0.06, envMapIntensity: 0.48,
+    map: roadTex.map, normalMap: asphaltScan.normalMap, roughnessMap: asphaltScan.roughnessMap,
+    normalScale: new THREE.Vector2(0.55, 0.55), color: '#d0ccc4', roughness: 0.76, metalness: 0.02, envMapIntensity: 0.52,
   });
+  const asphaltScanCross = loadScanPBR('asphalt_02', 2, 28);
   const crossRoadTex = createAsphaltRoadTexture(1, 14, 2);
   const crossRoadMat = new THREE.MeshStandardMaterial({
-    map: crossRoadTex.map, normalMap: crossRoadTex.normalMap, bumpMap: crossRoadTex.bumpMap, bumpScale: 0.03,
-    roughness: 0.78, metalness: 0.04, envMapIntensity: 0.38,
+    map: crossRoadTex.map, normalMap: asphaltScanCross.normalMap, roughnessMap: asphaltScanCross.roughnessMap,
+    normalScale: new THREE.Vector2(0.5, 0.5), color: '#cbc7be', roughness: 0.8, metalness: 0.02, envMapIntensity: 0.42,
   });
   const sidewalkMat = new THREE.MeshStandardMaterial({ map: createSidewalkTexture(1, 30), roughness: 0.78 });
   const curbMat = new THREE.MeshStandardMaterial({ map: createMumbaiCurbTexture(22), roughness: 0.68 });
@@ -918,7 +932,7 @@ export function buildWorld(scene) {
   // Instanced trimmed hedges & flowering bushes along the curbs (60 FPS InstancedMesh!)
   const hedgeGeo = new THREE.SphereGeometry(0.65, 10, 8);
   hedgeGeo.scale(1.3, 0.72, 1.85);
-  const hedgeInst = new THREE.InstancedMesh(hedgeGeo, new THREE.MeshStandardMaterial({ color: '#264f2f', roughness: 0.85 }), 48);
+  const hedgeInst = new THREE.InstancedMesh(hedgeGeo, new THREE.MeshStandardMaterial({ color: '#3b4a2b', roughness: 0.92 }), 48);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 48; i++) {
     const side = i < 24 ? -14.4 : -30.8;
@@ -977,11 +991,11 @@ export function buildWorld(scene) {
     roadCars.push({ mesh: car, dir, z: -220 + i * 26, laneX, speed: 12 + (i % 4) * 2.5 });
   }
 
-  // Solid matte-damp stone plaza pavers with light natural sheen (no mirror reflection!)
-  const plazaMatWet = new THREE.MeshStandardMaterial({
-    map: plazaPBR.map, normalMap: plazaPBR.normalMap, aoMap: plazaPBR.aoMap, bumpMap: plazaPBR.bumpMap, roughnessMap: wetRough,
-    bumpScale: 0.03, roughness: 0.78, metalness: 0.04, envMapIntensity: 0.42,
-  });
+  // Real photographed cobblestone arrival plaza with soft damp sheen (no mirror effect!)
+  const plazaMatWet = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.02, envMapIntensity: 0.62 }),
+    'cobblestone_floor_08', 14, 16, { color: '#a8a298', normalScale: 0.5 }
+  );
   const plaza = new THREE.Mesh(new THREE.PlaneGeometry(46, 54), plazaMatWet);
   plaza.rotation.x = -Math.PI / 2; plaza.position.set(4, 0.03, 18); plaza.receiveShadow = true; scene.add(plaza);
 
@@ -1067,7 +1081,7 @@ export function buildWorld(scene) {
   scene.add(jetPoints);
   const ripples = [];
 
-  const hedgeMat = new THREE.MeshStandardMaterial({ color: '#2c5634', roughness: 0.82 });
+  const hedgeMat = new THREE.MeshStandardMaterial({ color: '#394a29', roughness: 0.9 });
   for (const side of [-1, 1]) {
     for (let z = 19; z <= 58; z += 9.5) {
       const px = side * (z < 36 ? 15.6 : 18.8);
@@ -1334,14 +1348,23 @@ export function buildWorld(scene) {
   // REAL-LIFE INSPIRED MUMBAI MASTER PLAN: WORLI -> PRABHADEVI -> LOWER PAREL -> MAHIM BAY -> BANDRA
   // Every road, park, block, and building is strictly parcel-aligned (zero overlaps, 100% clear sea view!)
   // =========================================================================
-  const parkMat = new THREE.MeshStandardMaterial({ map: grassPBR.map, normalMap: grassPBR.normalMap, roughnessMap: grassPBR.roughnessMap, roughness: 0.92, bumpScale: 0.02 });
-  const parkPathMat = new THREE.MeshStandardMaterial({ map: plazaPBR.map, normalMap: plazaPBR.normalMap, color: '#bfb8aa', roughness: 0.8 });
+  const parkMat = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.94, metalness: 0.0, envMapIntensity: 0.28 }),
+    'leafy_grass', 10, 10, { color: '#8f9c74', normalScale: 0.55 }
+  );
+  const parkPathMat = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.0, envMapIntensity: 0.38 }),
+    'cobblestone_floor_08', 8, 8, { color: '#bab2a5', normalScale: 0.4 }
+  );
   const flowerMats = [
-    new THREE.MeshStandardMaterial({ color: '#d9534f', roughness: 0.8 }),
-    new THREE.MeshStandardMaterial({ color: '#e6a62c', roughness: 0.8 }),
-    new THREE.MeshStandardMaterial({ color: '#d67da8', roughness: 0.8 }),
+    new THREE.MeshStandardMaterial({ color: '#a8524c', roughness: 0.86 }),
+    new THREE.MeshStandardMaterial({ color: '#b88f46', roughness: 0.86 }),
+    new THREE.MeshStandardMaterial({ color: '#9e6882', roughness: 0.86 }),
   ];
-  const compoundWallMat = new THREE.MeshStandardMaterial({ map: travPBR.map, normalMap: travPBR.normalMap, color: '#c4bcb0', roughness: 0.82 });
+  const compoundWallMat = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.84, metalness: 0.0, envMapIntensity: 0.32 }),
+    'concrete_wall_008', 6, 1, { color: '#c4bcb0', normalScale: 0.36 }
+  );
 
   // Additional North-South Mumbai arterial roads (Dr. Annie Besant, Ganpatrao Kadam, Senapati Bapat, Tulsi Pipe)
   const nsRoads = [58, 132, 206, 280];
@@ -1386,7 +1409,7 @@ export function buildWorld(scene) {
 
   // Helper to build lush manicured parks (grass PBR, stone walkways, wooden benches, soil beds, bollards, ornamental trees & wind-swaying grass tufts!)
   const grassTuftGeo = new THREE.ConeGeometry(0.18, 0.44, 4);
-  const grassTuftMat = new THREE.MeshStandardMaterial({ color: '#336b36', roughness: 0.88 });
+  const grassTuftMat = new THREE.MeshStandardMaterial({ color: '#4b5a2e', roughness: 0.92 });
   // Subtle vertex-shader wind sway on ALL grass tufts so the ground visibly breathes!
   grassTuftMat.onBeforeCompile = (shader) => {
     shader.uniforms.uWindTime = _windTimeUniform;
@@ -1943,6 +1966,20 @@ export function buildWorld(scene) {
   addBox(towerGroup, 9.4, 11.4, 2.4, travertineMat, -9.6, 5.7, 13.5, { round: 0.35, bevel: 0.08, castShadow: true, collide: collidersGround });
   addBox(towerGroup, 9.4, 11.4, 2.4, travertineMat, 9.6, 5.7, 13.5, { round: 0.35, bevel: 0.08, castShadow: true, collide: collidersGround });
   addBox(towerGroup, 12.6, 5.4, 2.6, travertineMat, 0, 8.7, 13.5, { round: 0.3, bevel: 0.08, castShadow: true });
+  // Luxury architectural bronze pilasters, horizontal stone reveal grooves & warm podium facade uplights
+  for (const px of [-12.8, -9.6, -6.4, 6.4, 9.6, 12.8]) {
+    addBox(towerGroup, 0.22, 11.2, 0.26, bronzeSlabMat, px, 5.7, 14.74);
+  }
+  addBox(towerGroup, 28.8, 0.24, 0.3, bronzeSlabMat, 0, 11.28, 14.76);
+  addBox(towerGroup, 28.8, 0.16, 0.28, ledStripMat, 0, 11.12, 14.76);
+  for (const ux of [-11.2, -8.0, 8.0, 11.2]) {
+    const uCone = createVolumetricCone(6.8, 2.2, '#ffd28e', 0.18, refs);
+    uCone.rotation.x = Math.PI; uCone.position.set(ux, 3.6, 15.0); towerGroup.add(uCone);
+    const uLamp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.22), warmGlowMat);
+    uLamp.position.set(ux, 0.14, 14.95); towerGroup.add(uLamp);
+  }
+  const podiumGlowL = new THREE.PointLight('#ffd08a', 4.2, 18); podiumGlowL.position.set(-9.6, 3.8, 16.0); scene.add(podiumGlowL); refs.exteriorLights.push({ light: podiumGlowL, baseIntensity: 4.2 });
+  const podiumGlowR = new THREE.PointLight('#ffd08a', 4.2, 18); podiumGlowR.position.set(9.6, 3.8, 16.0); scene.add(podiumGlowR); refs.exteriorLights.push({ light: podiumGlowR, baseIntensity: 4.2 });
   addBox(towerGroup, 22.8, 0.78, 9.6, darkMetalMat, 0, 5.55, 18.2, { round: 0.9, bevel: 0.08, castShadow: true });
   addBox(towerGroup, 23.1, 0.22, 9.85, brassMat, 0, 5.18, 18.2, { round: 0.92, bevel: 0.04 });
   for (let dx = -8; dx <= 8; dx += 4) { addDownlight(towerGroup, dx, 5.15, 16.5, warmGlowMat, darkMetalMat); addDownlight(towerGroup, dx, 5.15, 20.0, warmGlowMat, darkMetalMat); }
@@ -2203,9 +2240,9 @@ export function buildWorld(scene) {
     return mesh;
   }
 
-  // Luxury Satin-Matte Interior Surfaces (NO dark plastic glare! Seamless micro-grain plaster!)
-  const plasterPBR = createSeamlessPlasterPBR();
-  const venetianWallMat = new THREE.MeshStandardMaterial({ map: plasterPBR.map, normalMap: plasterPBR.normalMap, color: '#ece6dd', roughness: 0.88, metalness: 0.0, normalScale: new THREE.Vector2(0.12, 0.12), envMapIntensity: 0.22 });
+  // Real photographed CC0 interior surfaces (zero stretched blotches, zero dark plastic glare!)
+  const plasterScan = loadScanPBR('painted_plaster_wall', 2, 2);
+  const venetianWallMat = new THREE.MeshStandardMaterial({ map: plasterScan.map, normalMap: plasterScan.normalMap, roughnessMap: plasterScan.roughnessMap, color: '#ebe4da', roughness: 0.9, metalness: 0.0, normalScale: new THREE.Vector2(0.24, 0.24), envMapIntensity: 0.22 });
   // Warm handcrafted Teak / Chestnut PBR for ALL luxury paneled doors (vertical & horizontal grain!)
   const teakVPBR = createTeakWoodPBR(1, 2, true);
   const teakVertMat = new THREE.MeshStandardMaterial({ map: teakVPBR.map, normalMap: teakVPBR.normalMap, roughnessMap: teakVPBR.roughnessMap, roughness: 0.44, metalness: 0.0, normalScale: new THREE.Vector2(0.28, 0.28), envMapIntensity: 0.45 });
@@ -2216,10 +2253,14 @@ export function buildWorld(scene) {
   const doormatMat = new THREE.MeshStandardMaterial({ map: doormatPBR.map, normalMap: doormatPBR.normalMap, roughness: 0.96, normalScale: new THREE.Vector2(0.45, 0.45) });
   const doors = [];
   const doorHitMeshes = [];
-  const statuarioPBR = createStatuarioMarblePBR(4, 3);
-  const statuarioMat = new THREE.MeshStandardMaterial({ map: statuarioPBR.map, normalMap: statuarioPBR.normalMap, roughnessMap: statuarioPBR.roughnessMap, aoMap: statuarioPBR.aoMap, color: '#e8e2d8', roughness: 0.36, metalness: 0.0, normalScale: new THREE.Vector2(0.15, 0.15), envMapIntensity: 0.42 });
-  const herringPBR = createHerringboneOakPBR(6, 3);
-  const herringMat = new THREE.MeshStandardMaterial({ map: herringPBR.map, normalMap: herringPBR.normalMap, roughnessMap: herringPBR.roughnessMap, aoMap: herringPBR.aoMap, roughness: 0.62, metalness: 0.0, normalScale: new THREE.Vector2(0.28, 0.28), envMapIntensity: 0.3 });
+  const statuarioMat = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.34, metalness: 0.0, envMapIntensity: 0.46 }),
+    'marble_01', 5, 4, { color: '#eae3d9', normalScale: 0.18 }
+  );
+  const herringMat = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.64, metalness: 0.0, envMapIntensity: 0.32 }),
+    'wood_floor_worn', 5, 4, { color: '#d6bea0', normalScale: 0.38 }
+  );
   const blackoutPBR = createBlackoutCurtainPBR();
   const blackoutMat = new THREE.MeshStandardMaterial({ map: blackoutPBR.map, normalMap: blackoutPBR.normalMap, roughness: 0.94, side: THREE.DoubleSide });
 
@@ -2385,8 +2426,8 @@ export function buildWorld(scene) {
     blade.rotation.y = a; ceilingFan.add(blade);
   }
   flat.add(ceilingFan);
-  const sofaPBR = createFabricPBR(5, 5);
-  const sofaMat = new THREE.MeshPhysicalMaterial({ map: sofaPBR.map, normalMap: sofaPBR.normalMap, bumpMap: sofaPBR.bumpMap, bumpScale: 0.025, color: new THREE.Color(SOFA_SWATCHES[0].hex), roughness: 0.92, sheen: 0.4, sheenRoughness: 0.65, sheenColor: new THREE.Color('#fff5e8') });
+  const linenScan = loadScanPBR('rough_linen', 6, 6);
+  const sofaMat = new THREE.MeshPhysicalMaterial({ map: linenScan.map, normalMap: linenScan.normalMap, roughnessMap: linenScan.roughnessMap, normalScale: new THREE.Vector2(0.45, 0.45), color: new THREE.Color(SOFA_SWATCHES[0].hex), roughness: 0.94, sheen: 0.45, sheenRoughness: 0.65, sheenColor: new THREE.Color('#fff5e8') });
   const sofaAccentMat = new THREE.MeshStandardMaterial({ color: '#c5a265', roughness: 0.85 });
   const sofaGroup = new THREE.Group();
   const markSofa = (m) => { m.userData.action = 'sofa'; m.castShadow = true; interactiveObjects.push(m); return m; };
@@ -2407,7 +2448,11 @@ export function buildWorld(scene) {
   addFlatShadow(-4.46, -4.68, 2.4, 1.5, 0.5);
   collidersFlat.push({ minX: -3.7, maxX: -2.45, minZ: -5.3, maxZ: -1.5, minY: 0, maxY: 1.2 });
 
-  const tblTop = new THREE.Mesh(makeOvalGeo(0.62, 1.05, 0.07, 0.025), statuarioMat); tblTop.position.set(-4.85, 0.36, -2.95); flat.add(tblTop);
+  const coffeeMarbleMat = applyScanToMaterial(
+    new THREE.MeshStandardMaterial({ roughness: 0.28, metalness: 0.0, envMapIntensity: 0.55 }),
+    'marble_01', 1, 1, { color: '#efe9df', normalScale: 0.12 }
+  );
+  const tblTop = new THREE.Mesh(makeOvalGeo(0.62, 1.05, 0.07, 0.025), coffeeMarbleMat); tblTop.position.set(-4.85, 0.36, -2.95); flat.add(tblTop);
   const tblBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.32, 24), travertineMat); tblBase.position.set(-4.85, 0.16, -2.95); flat.add(tblBase);
   addFlatShadow(-4.85, -2.95, 1.65, 2.45, 0.55);
   const cVase = createSculptedVase(new THREE.MeshStandardMaterial({ color: '#ddd3c4', roughness: 0.42 }), 0.58, true); cVase.position.set(-4.85, 0.39, -3.55); flat.add(cVase);

@@ -70,9 +70,10 @@ const atmosphere = createAtmosphere(scene, world.refs, renderer);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 
+// Tightened architectural bloom (ONLY lamps & headlights glow — white walls never bloom!)
 const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(Math.max(1, Math.floor(window.innerWidth / 2)), Math.max(1, Math.floor(window.innerHeight / 2))),
-  0.26, 0.36, 1.24
+  0.18, 0.32, 1.32
 );
 composer.addPass(bloomPass);
 
@@ -84,9 +85,28 @@ fxaaPass.uniforms.resolution.value.set(1 / (window.innerWidth * prInit), 1 / (wi
 composer.addPass(fxaaPass);
 
 const vignettePass = new ShaderPass(VignetteShader);
-vignettePass.uniforms.offset.value = 1.06;
-vignettePass.uniforms.darkness.value = 0.34;
+vignettePass.uniforms.offset.value = 1.04;
+vignettePass.uniforms.darkness.value = 0.38;
 composer.addPass(vignettePass);
+
+// Adaptive quality guard (Prompt 90): steps down pixel ratio gracefully on slow laptops/phones
+let _aqFrames = 0; let _aqTime = 0; let _aqStepped = false;
+function checkAdaptiveQuality(dt) {
+  if (_aqStepped) return;
+  _aqFrames++; _aqTime += dt;
+  if (_aqFrames >= 90) {
+    const fps = _aqFrames / Math.max(0.001, _aqTime);
+    if (fps < 42 && renderer.getPixelRatio() > 1.0) {
+      const nextPr = Math.max(1.0, renderer.getPixelRatio() - 0.25);
+      renderer.setPixelRatio(nextPr);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+      fxaaPass.uniforms.resolution.value.set(1 / (window.innerWidth * nextPr), 1 / (window.innerHeight * nextPr));
+      _aqStepped = true;
+    }
+    _aqFrames = 0; _aqTime = 0;
+  }
+}
 
 // Pre-compile all materials & shaders ONCE at boot to eliminate mid-frame stalls when switching rooms/floors!
 renderer.compile(scene, camera);
@@ -225,9 +245,9 @@ function goToRoom(room) {
   atmosphere.updateShadowTarget(displayFloorY);
   roomPills.forEach((p) => p.classList.toggle('active', p.dataset.room === room));
   if (room === 'living') {
-    player.pos.set(-7.1, EYE_HEIGHT, -0.1); player.yaw = -2.26; player.pitch = -0.08;
+    player.pos.set(-2.2, EYE_HEIGHT, -0.8); player.yaw = 0.85; player.pitch = -0.06;
     setActiveZonePill('flat');
-    showToast(`Floor ${selectedFloor} · Click the sofa to switch Teal ↔ Marigold`);
+    showToast(`Floor ${selectedFloor} · Click the sofa to switch colors`);
   } else if (room === 'kitchen') {
     player.pos.set(1.8, EYE_HEIGHT, -1.6); player.yaw = -1.1; player.pitch = -0.06;
     setActiveZonePill('flat');
@@ -342,6 +362,7 @@ function setActiveZonePill(zoneName) {
 
 function goToZone(zone) {
   hideHero();
+  doorHintEl?.classList.add('hidden');
   document.getElementById('unit-card')?.classList.add('hidden');
   if (typeof clearLandmarkFocus === 'function') clearLandmarkFocus();
   if (tourActive) stopTour();
@@ -970,6 +991,8 @@ let lastTime = performance.now(); let elapsed = 0;
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now; elapsed += dt;
+  checkAdaptiveQuality(dt);
+  if (atmosphere.updateSkyDrift) atmosphere.updateSkyDrift(elapsed);
 
   if (IS_CROWD_MODE) {
     if (crowdManager) crowdManager.update(dt, elapsed);
@@ -981,7 +1004,15 @@ function animate(now) {
     world.update(dt, elapsed, camera.position, targetEntranceOpen, targetLiftDoorOpen, currentLiftY);
     updatePerformanceZone();
     updateLandmarkPins();
-    updateBubblePosition(); composer.render(); return;
+    // Sync door proximity prompt cleanly (always hidden outside 2 BHK flat!)
+  if (doorHintEl) {
+    if (player.floor !== 'flat') {
+      doorHintEl.classList.add('hidden');
+    } else if (hoveredDoorId == null) {
+      doorHintEl.classList.add('hidden');
+    }
+  }
+  updateBubblePosition(); composer.render(); return;
   }
   if (activeLandmark && landmarkFly) {
     landmarkFly.t = Math.min(1, landmarkFly.t + dt / landmarkFly.dur);
@@ -992,7 +1023,15 @@ function animate(now) {
     world.update(dt, elapsed, camera.position, targetEntranceOpen, targetLiftDoorOpen, currentLiftY);
     updatePerformanceZone();
     updateLandmarkPins();
-    updateBubblePosition(); composer.render(); return;
+    // Sync door proximity prompt cleanly (always hidden outside 2 BHK flat!)
+  if (doorHintEl) {
+    if (player.floor !== 'flat') {
+      doorHintEl.classList.add('hidden');
+    } else if (hoveredDoorId == null) {
+      doorHintEl.classList.add('hidden');
+    }
+  }
+  updateBubblePosition(); composer.render(); return;
   }
   if (player.liftRiding) {
     player.liftProgress += dt / 6.5;
@@ -1054,6 +1093,14 @@ function animate(now) {
   world.update(dt, elapsed, camera.position, targetEntranceOpen, targetLiftDoorOpen, currentLiftY, player.floor === 'flat' || player.zone === 'lobby');
   updatePerformanceZone();
   updateLandmarkPins();
+  // Sync door proximity prompt cleanly (always hidden outside 2 BHK flat!)
+  if (doorHintEl) {
+    if (player.floor !== 'flat') {
+      doorHintEl.classList.add('hidden');
+    } else if (hoveredDoorId == null) {
+      doorHintEl.classList.add('hidden');
+    }
+  }
   updateBubblePosition(); composer.render();
 }
 

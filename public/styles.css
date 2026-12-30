@@ -72,6 +72,7 @@ html, body {
   pointer-events: none; user-select: none; -webkit-user-select: none;
 }
 .hud-bottom > * { pointer-events: auto; }
+.hud-bottom > div:first-child { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; align-items: flex-start; }
 .zone-rail {
   display: flex; align-items: center; gap: 4px; padding: 5px;
   background: var(--surface-glass); border: 1px solid var(--border-glass);
@@ -85,7 +86,7 @@ html, body {
 .zone-pill.active { background: var(--brass); color: #14171a; font-weight: 600; }
 
 .time-control {
-  display: flex; align-items: center; gap: 10px; padding: 9px 14px;
+  display: flex; align-items: center; gap: 10px; padding: 9px 14px; flex-shrink: 0;
   background: var(--surface-glass); border: 1px solid var(--border-glass);
   border-radius: var(--radius-md); backdrop-filter: blur(14px);
 }
